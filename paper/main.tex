@@ -7,6 +7,7 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{url}
+\usepackage{balance}
 
 % Numbers generated from the data (scripts/make_numbers.py, sensitivity.py,
 % india.py, revision_numbers.py)
@@ -284,10 +285,12 @@ exponent $\nu$ are fitted. For second order we find $\nu=\trotTwoP$ from
 \trotTwoN{} points over $N=\exactSizesWinter$; fitting an additional factor
 $N^\alpha$ gives $\alpha=\trotFreeAlphaWinter$, so we use the largest
 prefactor among the measured sizes, $A=\trotTwoA$, and no growth with $N$.
-The first-order (Lie-Trotter) formula gives $\nu=\trotOneP$ and needs
-\trotOneSteps{} steps for the full window at $N^*$, against
-\trotTwoSteps{} for second order, i.e.\ about \trotRatio{} times more for
-only half the rotations per step; this is why we use second order.
+The first-order (Lie-Trotter) formula, fitted to \trotOneN{} points at
+$N=14$, gives $\nu=\trotOneP$ and needs \trotOneSteps{} steps for the full
+window at $N^*$, against \trotTwoSteps{} for second order. With half the
+rotations per step this is still $\trotOneRot$ rotations per circuit
+against $\trotTwoRot$, and the gap grows at tighter accuracy because
+$\nu$ is smaller; this is why we use second order.
 Worst-case commutator bounds~\cite{childs2021} would give much larger step
 counts. Because $K$ and $\Gamma$ are of similar size for \RuCl, no single
 term dominates $H$, and interaction-picture product
@@ -485,6 +488,7 @@ with IEEE policy, we disclose that the AI assistant Claude Opus~5.5
 (Anthropic) helped write the simulation code, prepare the figures, and
 draft and edit the text.
 
+\balance
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 

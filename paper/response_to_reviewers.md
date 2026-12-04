@@ -61,9 +61,11 @@ evolutions against one for the non-degenerate 16-site cluster.
 DMRG, PEPS).
 
 **Trotter study.**
-(i) We added a first-order (Lie-Trotter) scan. It needs many times more
-steps than second order for the same accuracy, for only half the rotations
-per step, which justifies the second-order choice.
+(i) We added a first-order (Lie-Trotter) scan (9 points at N = 14). Its
+error scales as δt^1.17 against δt^2.00 for second order. At the crossover
+size it needs 1071 steps against 396, and despite half the rotations per
+step it still needs 4.9×10^5 rotations per circuit against 3.6×10^5. The
+gap grows at tighter accuracy, which justifies the second-order choice.
 (ii) We added a discussion of interaction-picture product formulas (Bosse
 et al., Nat. Commun. 16, 2673): since K and Γ are of similar size for
 α-RuCl3, no term dominates H and we do not expect a large gain, although
