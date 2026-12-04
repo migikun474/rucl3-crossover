@@ -88,7 +88,7 @@ gate times (Table I).
 
 **Writing style of Sections V and VI and the AI statement.** Both sections
 were rewritten. The acknowledgment now names the model version (Claude Opus
-5.5).
+5.5) and how it was used.
 
 **Parallelization.** We added a paragraph "Parallel hardware": with 10^3
 machines on each side the crossover stays at N* = 38 and the times there
