@@ -147,8 +147,14 @@ def estimate_physical(n_qubits: int, rotations: float, rotation_depth: float,
     })
     # a float selects the gate-based nanosecond model with that error rate; a
     # string names any predefined estimator model (e.g. "qubit_gate_us_e4")
-    name = physical_error if isinstance(physical_error, str) else QUBIT_MODELS[physical_error]
-    r = counts.estimate({"qubitParams": {"name": name},
+    # a dict is passed as custom qubit parameters (e.g. a predefined model with
+    # its error rates overridden)
+    if isinstance(physical_error, dict):
+        qubit_params = physical_error
+    else:
+        qubit_params = {"name": physical_error if isinstance(physical_error, str)
+                        else QUBIT_MODELS[physical_error]}
+    r = counts.estimate({"qubitParams": qubit_params,
                          "qecScheme": {"name": "surface_code"},
                          "errorBudget": error_budget,
                          "constraints": constraints or {}})

@@ -4,6 +4,7 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{url}
+\usepackage{cite}
 \usepackage{regexpatch}
 \usepackage[hidelinks]{hyperref}
 
@@ -13,10 +14,17 @@
 \xpatchcmd*{\IEEEkeywords}{---}{.\ }{}{}
 \makeatother
 
-% Numbers generated from the data by scripts/make_numbers.py
+% Numbers generated from the data (scripts/make_numbers.py, sensitivity.py,
+% india.py, revision_numbers.py)
 \input{numbers.tex}
 \input{sensitivity_numbers.tex}
 \input{india_numbers.tex}
+\input{revision_numbers.tex}
+% first-order Trotter numbers appear once that scan is in the data
+\providecommand{\trotOneP}{\verify{p1}}
+\providecommand{\trotOneA}{\verify{A1}}
+\providecommand{\trotOneSteps}{\verify{r1}}
+\providecommand{\trotRatio}{\verify{ratio}}
 
 % Red notes mark what the authors still have to check or decide.  The
 % submission build (paper/final.flag present) stops with an error while
@@ -46,29 +54,27 @@ The Neutron Spectrum of \RuCl}
 \maketitle
 
 \begin{abstract}
-Claims that quantum computers will beat classical computers at simulating
-materials are usually made for toy models, at an accuracy the authors
-choose. We ask the question for a real material, with the accuracy set by
-an experiment. Our target is the neutron-scattering spectrum
-$S(\mathbf q,\omega)$ of the Kitaev magnet \RuCl, computed to the energy
-resolution of the instrument. We time exact classical simulations on
-clusters of up to 18 spins and test matrix-product-state (MPS)
-simulations on cylinders. We measure the Trotter error of the matching quantum circuits
-against exact results and give the circuits to a surface-code resource
-estimator. For \nSets{} published models of the material, a fault-tolerant
-quantum computer becomes faster than exact simulation at
-$N^*\approx\NstarRangeAll$ spins. For the model of \mainSet{} \emph{et al.}
-it then needs \physQWinterB{} physical qubits at a physical error rate of
-$10^{-4}$, or \physQWinterA{} at $10^{-3}$. At this point both machines need
-about a century, so the crossover marks where neither is practical, not
-where quantum simulation becomes useful. Even the layout with the fewest qubits
-needs \indiaMinQloB--\indiaMinQhiB{} thousand physical qubits at an error
-rate of $10^{-4}$. That is \indiaMinGapNQMloB--\indiaMinGapNQMhiB{} times
-the 1000-qubit target of India's National Quantum Mission. The two-qubit
-error reported for the 25-qubit QpiAI-Indus system is
-\indiaQpiaiOverThreshold{} times above the surface-code threshold. We do
-not claim an advantage today. We state the assumptions behind every
-projection, and code and data will be made public.
+Estimates of when quantum computers will outperform classical simulation
+are usually made for model Hamiltonians at an accuracy chosen by the
+authors. We study a real material instead and tie the accuracy to an
+experiment: the neutron-scattering spectrum $S(\mathbf q,\omega)$ of the
+Kitaev magnet \RuCl, computed to the energy resolution of an inelastic
+neutron-scattering instrument. We time exact classical simulations on
+clusters of up to 18 spins, test matrix-product-state (MPS) simulations on
+cylinders, measure the Trotter error of the corresponding quantum circuits
+against exact results, and estimate surface-code resources. For \nSets{}
+published models of the material, a fault-tolerant quantum computer
+overtakes exact state-vector simulation at $N^*\approx\NstarRangeAll$ spins.
+One shot of the circuit at this size uses about \revWinterNsBLogical{}
+logical qubits and $\sim10^7$ non-Clifford gates, within the
+specifications announced for fault-tolerant machines around 2029, but the
+full spectrum needs about $\revExecutions$ circuit executions. On a single
+machine each side would then need about a century; with $10^3$ machines on
+each side the crossover stays at $N^*\approx\parEqualNstar$ and the times
+fall to about \parEqualQ{} and \parEqualC. The existence of a crossover is robust to our assumptions,
+while its precise location depends on extrapolated prefactors and on the
+classical method. We compare the required hardware with vendor roadmaps
+worldwide and with India's National Quantum Mission.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -76,48 +82,53 @@ quantum advantage, resource estimation, Kitaev materials, neutron scattering, Tr
 \end{IEEEkeywords}
 
 \noindent\textbf{Plain-language summary.}
-Neutron beams show how the tiny magnets inside a crystal move. To compare
-these measurements with a model, we need a computer simulation, and it gets
+Neutron beams show how the tiny magnets inside a crystal move. Comparing
+such measurements with a model requires a computer simulation that becomes
 exponentially harder as the simulated piece of crystal grows. We estimate
 how large that piece must be before a future error-corrected quantum
-computer would finish faster than a classical computer, using the real
-accuracy of neutron experiments on the magnet \RuCl. The answer is a few
-dozen magnetic atoms. Reaching it needs tens to hundreds of thousands of
-physical qubits, far more than any machine built or planned so far.
+computer would finish faster than a classical computer, using the accuracy
+of a real neutron experiment on the magnet \RuCl. The answer is a few dozen
+magnetic atoms. A machine of this kind would need tens of thousands to
+millions of physical qubits, far more than any machine built so far but in
+line with the million-qubit machines that several companies plan to build
+within the next decade.
 
 \section{Introduction}
 
-Simulating how quantum systems change in time is the use most often named
-for quantum computers. Yet most studies of when quantum computers win use a
-model system and an accuracy chosen by the authors. Yoshioka
-\emph{et al.}~\cite{yoshioka2024} found the crossover point for
-ground-state energies of two-dimensional models. Sun
-\emph{et al.}~\cite{sun2026} did the same for the dynamics of the
-mixed-field Ising model, against tensor-network and variational Monte Carlo
-methods. Two things are still missing for a result a materials scientist
-can use: a real material whose model cannot be solved exactly, and an
-accuracy set by a real measurement rather than by a free parameter $\eps$.
+Simulating quantum dynamics is one of the most frequently cited
+applications of quantum computers, and several recent studies have tried
+to locate the point at which a fault-tolerant machine would overtake
+classical methods. Yoshioka \emph{et al.}~\cite{yoshioka2024} did so for
+ground-state energies of two-dimensional lattice models, Sun
+\emph{et al.}~\cite{sun2026} for the dynamics of the mixed-field Ising
+model against tensor-network and variational Monte Carlo methods, and
+Elenewski \emph{et al.}~\cite{elenewski2026} for the prediction of nuclear
+magnetic resonance spectra, which requires the dynamics of a Heisenberg
+spin Hamiltonian. These studies fix the accuracy as a free numerical
+tolerance, and most of them consider model systems rather than a specific
+material.
 
-\RuCl{} is the leading candidate for Kitaev's honeycomb spin
+Here we tie the accuracy to an experiment on a real material. \RuCl{} is a
+leading candidate for Kitaev's honeycomb spin
 liquid~\cite{kitaev2006,jackeli2009,takagi2019}. Its inelastic neutron
-scattering (INS) spectrum shows a broad continuum whose origin is
-debated~\cite{banerjee2016,banerjee2017,do2017,winter2017}. Several models
-of its magnetic interactions compete~\cite{winter2017,ran2017,laurell2020},
-and exact calculations on small clusters are the usual way to compare them
-with data~\cite{laurell2020}. This makes it a natural target for quantum
-simulation, and a natural test of when such a simulation would pay off.
+scattering (INS) spectrum shows a broad continuum whose origin is still
+debated~\cite{banerjee2016,banerjee2017,do2017,winter2017}, several
+competing models of its magnetic interactions exist~\cite{winter2017,ran2017,laurell2020},
+and exact diagonalization (ED) of small clusters is a common way to compare
+these models with data~\cite{laurell2020}. The material is therefore a
+natural target for quantum simulation, and the resolution of an INS
+instrument provides a physically motivated accuracy target.
 
-\textbf{Contributions.} (i) An accuracy target taken from the energy
-resolution of INS. The time window, the total simulated time and the
-allowed error all follow from this one number (Sec.~\ref{sec:target}).
-(ii) The measured classical cost of computing $S(\mathbf q,\omega)$ exactly
-on periodic clusters, including clusters with several ground states, and
-a check of how fast MPS simulations need to grow
-(Sec.~\ref{sec:classical}). (iii) Trotter errors measured on the spectrum
-itself, for the same circuit whose gates we count, and a full surface-code
-resource estimate (Sec.~\ref{sec:quantum}). (iv) The crossover size $N^*$, how much it
-depends on our assumptions, and how far the hardware it needs is from
-India's stated targets (Sec.~\ref{sec:results}).
+Our contributions are: (i) an accuracy target anchored to the energy
+resolution of INS, which fixes the time window and the total simulated time
+(Sec.~\ref{sec:target}); (ii) the measured classical cost of computing
+$S(\mathbf q,\omega)$ exactly on periodic clusters, including clusters with
+degenerate ground states, together with a limited test of MPS simulations
+(Sec.~\ref{sec:classical}); (iii) Trotter errors measured on the spectrum
+itself for the same circuit whose gates we count, and a surface-code
+resource estimate (Sec.~\ref{sec:quantum}); and (iv) the crossover size
+$N^*$, its sensitivity to our assumptions, the effect of parallel hardware,
+and a comparison with announced hardware roadmaps (Sec.~\ref{sec:results}).
 
 \section{Model and accuracy target}\label{sec:target}
 
@@ -129,18 +140,21 @@ H=\sum_{\langle ij\rangle_\gamma}\Big[J_1\,\mathbf S_i\!\cdot\!\mathbf S_j
 +\Gamma\big(S_i^\alpha S_j^\beta+S_i^\beta S_j^\alpha\big)\\
 +\Gamma'\!\!\sum_{\mu=\alpha,\beta}\!\big(S_i^\gamma S_j^\mu+S_i^\mu S_j^\gamma\big)\Big]
 +J_3\!\!\sum_{\langle\langle\langle ij\rangle\rangle\rangle}\!\!\mathbf S_i\!\cdot\!\mathbf S_j,
+\label{eq:H}
 \end{multline}
-where $\gamma\in\{x,y,z\}$ labels the bond and $\alpha,\beta$ are the other
-two axes. Our main parameter set is the minimal model of Winter
-\emph{et al.}~\cite{winter2017}, fitted to ab initio results and neutron
-data: $(J_1,K,\Gamma,J_3)=(-0.5,-5.0,2.5,0.5)$\,meV (as listed
-in~\cite{maksimov2020}). Two more sets test how much the model matters: the
-$K$-$\Gamma$ model of Ran \emph{et al.},
-$(K,\Gamma)=(-6.8,9.5)$\,meV~\cite{ran2017}, and the set that Laurell and
-Okamoto fitted to the specific heat~\cite{laurell2020},
-$(J_1,K,\Gamma,\Gamma',J_3)=(-1.3,-15.1,10.1,-0.12,0.9)$\,meV (as listed
-in~\cite{meta2026}). Their energy scales are about two and three times
-larger.
+where $\langle ij\rangle_\gamma$ denotes nearest-neighbor pairs on a bond of
+type $\gamma\in\{x,y,z\}$, $\alpha$ and $\beta$ are the two other axes, and
+$\langle\langle\langle ij\rangle\rangle\rangle$ denotes third-nearest-neighbor
+pairs. Our main parameter set is the minimal model that Winter
+\emph{et al.} derived from ab initio calculations and compared with neutron
+data, $(J_1,K,\Gamma,J_3)=(-0.5,-5.0,2.5,0.5)$\,meV~\cite{winter2017}. Two
+further sets test the dependence on the model: the $K$-$\Gamma$ model that
+Ran \emph{et al.} fitted to their spin-wave spectra with linear spin-wave
+theory, $(K,\Gamma)=(-6.8,9.5)$\,meV~\cite{ran2017}, and the set that
+Laurell and Okamoto fitted to the specific heat with ED,
+$(J_1,K,\Gamma,\Gamma',J_3)=(-1.3,-15.1,10.1,-0.12,0.9)$\,meV~\cite{laurell2020}.
+Their energy scales are about two and three times larger than that of the
+main set.
 
 \textbf{Observable.} We compute
 \begin{equation}
@@ -148,298 +162,334 @@ S(\mathbf q,\omega)=\frac{1}{2\pi}\!\int_{-T}^{T}\!\!dt\,w(t)\,e^{i\omega t}
 \frac1N\sum_{ij}e^{i\mathbf q\cdot(\mathbf r_i-\mathbf r_j)}
 \langle\mathbf S_i(t)\!\cdot\!\mathbf S_j(0)\rangle
 \end{equation}
-with $\hbar=1$ and energies in meV. An instrument with a Gaussian energy
-resolution of full width $\delta E$ measures the true spectrum blurred by
-that Gaussian. In time, this blurring is exactly the window
-$w(t)=e^{-t^2/2\tau^2}$ with $\tau=2\sqrt{2\ln2}/\delta E$. So we only need
-the correlations up to the time $T=\tau\sqrt{2\ln(1/c)}$, where the window
-drops below $c=10^{-3}$. Sampling every $\Delta t=\pi/\omega_{\max}$ covers
-energies up to $\omega_{\max}=\omegaMax$\,meV. We take $\delta E=\dE$\,meV
-as a typical high-resolution value; Table~\ref{tab:sensitivity} shows
-coarser ones. This gives $T=\Tmev$\,meV$^{-1}=\Tps$\,ps and \nTimes{} time
-points (the rough estimate $2\pi\hbar/\delta E$ gives \TroughPs\,ps). We
-require the blurred spectrum $\sum_a S^{aa}(\mathbf q,\omega)$ to be correct
-to $\eps=\epsPct\%$ of its peak, a typical experimental uncertainty
-(Table~\ref{tab:sensitivity} covers 1--10\%). Half of this error budget goes
-to Trotter error and half to shot noise.
+with $\hbar=1$ and energies in meV. If the instrument resolution is a
+Gaussian of full width $\delta E$, the measured spectrum is the true one
+convolved with that Gaussian, which in the time domain is exactly the window
+$w(t)=e^{-t^2/2\tau^2}$ with $\tau=2\sqrt{2\ln2}/\delta E$. The correlations
+are therefore needed only up to the time $T=\tau\sqrt{2\ln(1/c)}$ at which
+the window has fallen below $c=10^{-3}$, and sampling at intervals
+$\Delta t=\pi/\omega_{\max}$ resolves energies up to
+$\omega_{\max}=\omegaMax$\,meV. Real instruments have resolution functions
+that are only approximately Gaussian and depend on energy transfer, so this
+mapping is an idealization. We take $\delta E=\dE$\,meV as a representative
+high-resolution value, which gives $T=\Tmev$\,meV$^{-1}=\Tps$\,ps and
+\nTimes{} time points (the common estimate $2\pi\hbar/\delta E$ would give
+\TroughPs\,ps). We require the convolved spectrum
+$\sum_a S^{aa}(\mathbf q,\omega)$ to be accurate to $\eps=\epsPct\%$ of its
+peak, split equally between Trotter error and shot noise. This tolerance is
+a working choice rather than a value taken from a specific data set: it is
+small compared with the differences between the spectra of the competing
+models, whose energy scales differ by factors of two to three, and
+Table~\ref{tab:sensitivity} shows that varying it from 1 to 10\% moves the
+crossover by at most \gridEpsShift{} spins.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig1_pipeline.pdf}
-\caption{The method. The neutron resolution sets the time window, the total
-time and the accuracy. We find the classical and quantum costs for the same
-target, and they meet at $N^*$. Right: a 24-site periodic cluster with
-Kitaev bond labels. Open and filled circles are the two sublattices; short
-bond stubs leave the cell and come back on the opposite side.}
+\caption{The method. The neutron resolution sets the time window and the
+total simulated time; the classical and quantum costs are computed for the
+same target and meet at $N^*$. Right: a 24-site periodic cluster with
+Kitaev bond labels. Open and filled circles are the two sublattices; bond
+stubs leave the cell and re-enter on the opposite side.}
 \label{fig:pipeline}
 \end{figure}
 
 \section{Classical cost}\label{sec:classical}
 
-\textbf{Clusters.} For each $N$ we list all periodic clusters of $N/2$ unit
-cells and pick the most compact one in which every first- and
-third-neighbor bond joins a different pair of sites. Third-neighbor bonds
-only work this way for $N\ge14$. We use $N=\exactSizesWinter$ for the
-\mainSet{} set and $N=\exactSizesRan$ for the other two; larger clusters
-are left for future work.
+\textbf{Clusters.} For each $N$ we enumerate all periodic clusters of $N/2$
+unit cells and choose the most compact one in which every nearest- and
+third-neighbor bond connects a distinct pair of sites; for third neighbors
+this is possible only for $N\ge14$. We use $N=\exactSizesWinter$ for the
+\mainSet{} set and $N=\exactSizesRan$ for the other two.
 
-\textbf{Method.} The model conserves no spin component, so we work with the
-full space of $2^N$ states and apply the Hamiltonian without storing it.
-We find the ground state with the Lanczos method. Symmetric clusters have
-several ground states: \degenWinterNFourteen{} for $N=14$ (three zigzag
-directions times time reversal) and \degenWinterNEighteen{} for $N=18$ with
-the \mainSet{} parameters. We find all of them and average over them,
-because a single one breaks the translation symmetry. We evolve each
-$S_j^b|0\rangle$ in time with the short-iterative Lanczos
-method~\cite{park1986}, with an error of at most $10^{-9}$ per step, and
-read off all correlations at each time. Translation symmetry means one
-reference site $j$ per sublattice is enough. We tested the code on the
-exactly solvable Kitaev model~\cite{kitaev2006,baskaran2007}, where it
-reproduces the conserved plaquettes, the correlations that vanish beyond
-nearest neighbors, and the ground-state energy to within 2\%. For $N=8$,
-the spectrum agrees with an exact eigenstate calculation to $10^{-4}$ of
-its peak.
+\textbf{Method.} The model conserves no spin component, so we work in the
+full $2^N$-dimensional space and apply the Hamiltonian without storing it.
+The ground state is found with the Lanczos method. Symmetric clusters have
+degenerate ground states (\degenWinterNFourteen-fold for $N=14$, matching
+three zigzag directions and time reversal, and \degenWinterNEighteen-fold
+for $N=18$ with the \mainSet{} parameters); we find all of them and average
+over them, since a single one breaks translation symmetry. Each
+$S_j^b|0\rangle$ is evolved with the short-iterative Lanczos
+method~\cite{park1986}, and all correlations are read off at each time;
+translation symmetry reduces the reference sites $j$ to one per sublattice.
+We bound the Krylov error by $10^{-9}$ per step, so that the error
+accumulated over the roughly $10^3$ steps of a run stays several orders of
+magnitude below the Trotter and shot-noise tolerances. The code reproduces
+the exactly solvable Kitaev limit~\cite{kitaev2006,baskaran2007} (conserved
+plaquettes, correlations that vanish beyond nearest neighbors, and the
+ground-state energy to within 2\%), and for $N=8$ its spectrum agrees with a
+full eigenstate calculation to $10^{-4}$ of the peak.
 
-\textbf{Measured cost.} The full spectrum takes \tExactWinterNFourteen,
-\tExactWinterNSixteen{} and \tExactWinterNEighteen{} on a 4-core
-workstation for $N=14$, 16 and 18, counting all ground states. Per ground
+\textbf{Measured cost.} On a 4-core workstation the full spectrum takes
+\tExactWinterNFourteen, \tExactWinterNSixteen{} and \tExactWinterNEighteen{}
+for $N=14$, 16 and 18. The 14-site run is slower than the 16-site one
+because its six-fold degenerate ground state requires six sets of time
+evolutions, against one for the non-degenerate 16-site cluster. Per ground
 state the cost grows as $N^2 2^N$: each product with the Hamiltonian costs
-about $N2^N$, and the number of products grows as $N$. A free exponential
-fit gives a growth factor of \classBaseWinter{} per spin.
-Fig.~\ref{fig:spectrum} shows the spectrum for $N=18$.
+about $N2^N$ operations, and the number of products grows as $N$ through
+the norm of $H$. A free exponential fit gives a growth factor of
+\classBaseWinter{} per spin. Fig.~\ref{fig:spectrum} shows the spectrum for
+$N=18$.
 
-\textbf{Matrix product states.} We also evolve $S^z_j|0\rangle$ with
-two-site TDVP~\cite{haegeman2016} in TeNPy~\cite{hauschild2018}, starting
-from a DMRG ground state, on cylinders with a circumference of $W=2$ and 3
-unit cells (16 and 18 spins). The MPS code uses the same bonds as the exact
-code, and at full bond dimension the two agree to $10^{-9}$. For each bond
-dimension $\chi$ we find the longest time window $T'$ for which the error
-of the blurred spectrum stays below $\eps$. We bound this error by summing
-the errors of all site pairs. For $W=2$, $\chi=16$, 32, 64 and 128 reach
+\textbf{Matrix product states.} We also evolve $S^z_j|0\rangle$ with the
+two-site time-dependent variational principle (TDVP)~\cite{haegeman2016} in
+the TeNPy library~\cite{hauschild2018}, starting from a ground state
+obtained with the density-matrix renormalization group (DMRG), on cylinders
+of circumference $W=2$ and 3 unit cells (16 and 18 spins). The
+matrix-product operator is built from the same bond list as the exact code,
+and at full bond dimension the two agree to $10^{-9}$. For each bond
+dimension $\chi$ we determine the longest window $T'$ for which an upper
+bound on the spectral error, the sum of the errors of all site pairs, stays
+below $\eps$. For $W=2$, $\chi=16$, 32, 64 and 128 reach
 $T'=\mpsReachWinterWTwoChiSixteen$, \mpsReachWinterWTwoChiThirtyTwo,
 \mpsReachWinterWTwoChiSixtyFour{} and
-\mpsReachWinterWTwoChiOneTwentyEight\,meV$^{-1}$ (the full window). For
+\mpsReachWinterWTwoChiOneTwentyEight\,meV$^{-1}$, the full window; for
 $W=3$, $\chi=32$ and 64 reach only \mpsReachWinterWThreeChiThirtyTwo{} and
-\mpsReachWinterWThreeChiSixtyFour\,meV$^{-1}$. A fit of
-$\ln\chi=c_W+s_WT'$ gives growth rates $s_W=\mpsSWinterWTwo$ and
-\mpsSWinterWThree\,meV. The needed bond dimension thus grows quickly with
-time, and faster on the wider cylinder: even $W=3$ would need
-$\chi\approx\mpsChiWThreeWinter$ for the full window, while the cost per
-step grows as $\chi^3$. For the long window that the neutron resolution
-demands, MPS is therefore no cheaper than exact simulation for the sizes we
-study, and we use exact simulation as the classical baseline.
+\mpsReachWinterWThreeChiSixtyFour\,meV$^{-1}$. The required bond dimension
+thus grows rapidly with time and with the circumference, and for these
+small systems MPS is not cheaper than exact simulation. These tests are too
+limited to rule out tensor-network methods at larger sizes, and we use
+exact simulation as the classical reference.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{../figures/fig2_spectrum_winter2017_N18.pdf}
-\caption{The computed spectrum $\sum_a S^{aa}(\mathbf q,\omega)$ at the
-distinct momenta of the 18-site cluster (\mainSet{} parameters), blurred by
-the resolution $\delta E=\dE$\,meV. The legend gives each momentum and how
-many equivalent momenta it stands for.}
+\includegraphics[width=\columnwidth]{../figures/fig2_spectrum_winter2017_N18.png}
+\caption{Computed spectrum $\sum_a S^{aa}(\mathbf q,\omega)$ at the distinct
+momenta of the 18-site cluster (\mainSet{} parameters), convolved with the
+resolution $\delta E=\dE$\,meV. The legend gives each momentum and the
+number of equivalent momenta it represents.}
 \label{fig:spectrum}
 \end{figure}
 
 \section{Quantum cost}\label{sec:quantum}
 
-\textbf{Circuit.} We use one qubit per spin and one extra (ancilla) qubit.
-Each correlation is measured with the Hadamard test. The ancilla controls
-only two Pauli gates, and the time evolution between them runs without
-control~\cite{somma2002}. So the time evolution is the only part that needs
-costly non-Clifford gates. It is a second- or fourth-order Suzuki product
-formula~\cite{suzuki1991} built from the Pauli terms of $H$. Each term is a
-rotation $e^{-i\theta\sigma^a_i\sigma^b_j}$. There are five such rotations
-per nearest-neighbor bond for the \mainSet{} set (nine if $\Gamma'\neq0$)
-and three per third-neighbor bond. We group them by bond type and merge
-neighboring rotations about the same term.
+\textbf{Circuit.} We use one qubit per spin and one ancilla. Each
+correlation is measured with the Hadamard test, in which the ancilla
+controls only two Pauli operators while the time evolution between them is
+uncontrolled~\cite{somma2002}; the evolution is therefore the only part
+that requires non-Clifford gates. We write $H=\sum_{k=1}^{L}h_k$ as a sum of
+two-qubit Pauli generators $h_k=c_k\sigma^{a}_{i}\sigma^{b}_{j}$
+(five per nearest-neighbor bond for the \mainSet{} set, nine if
+$\Gamma'\neq0$, and three per third-neighbor bond), ordered by bond family
+($x$, $y$, $z$, then third neighbors) and, within a bond, by the Pauli pair
+$(a,b)$. A second-order step is
+\begin{equation}
+U_2(\delta t)=\prod_{k=1}^{L}e^{-ih_k\delta t/2}\prod_{k=L}^{1}e^{-ih_k\delta t/2},
+\label{eq:trotter}
+\end{equation}
+with adjacent rotations about the same term merged. Fourth order uses
+Suzuki's recursion~\cite{suzuki1991}.
 
 \textbf{Trotter error, measured.} We simulate exactly this sequence of
-rotations on a state vector and form the correlations as the Hadamard test
-would, evolving both $|0\rangle$ and $S^b_j|0\rangle$ with the circuit. We
-then compare the blurred spectrum with the exact one for
-$N=\exactSizesWinter$, for several step sizes $\delta t$ and three
-resolutions. The error follows $\eps_{\rm Trot}=A\,T\,\delta t^{p}$, with
-$p=\trotPWinter$ for second order (\trotNptsWinter{} points). Fitting an
-extra factor $N^\alpha$ gives $\alpha=\trotFreeAlphaWinter$, so the error
-does not grow with $N$. We use the largest prefactor among the sizes we
-measured, $A=\trotAWinter$. This is what we expect for a quantity that does
-not grow with system size and is limited by the resolution. Worst-case
-commutator bounds~\cite{childs2021} would give far larger numbers.
+rotations on a state vector, form the correlations as the Hadamard test
+would by evolving both $|0\rangle$ and $S^b_j|0\rangle$ with the circuit,
+and compare the convolved spectrum with the exact one for several step
+sizes $\delta t$ and resolutions. The error follows
+$\eps_{\rm Trot}=A\,T\,\delta t^{\nu}$, where the prefactor $A$ and the
+exponent $\nu$ are fitted. For second order we find $\nu=\trotTwoP$ from
+\trotTwoN{} points over $N=\exactSizesWinter$; fitting an additional factor
+$N^\alpha$ gives $\alpha=\trotFreeAlphaWinter$, so we use the largest
+prefactor among the measured sizes, $A=\trotTwoA$, and no growth with $N$.
+The first-order (Lie-Trotter) formula gives $\nu=\trotOneP$ and needs
+\trotOneSteps{} steps for the full window at $N^*$, against
+\trotTwoSteps{} for second order, i.e.\ about \trotRatio{} times more for
+only half the rotations per step; this is why we use second order.
+Worst-case commutator bounds~\cite{childs2021} would give much larger step
+counts. Because $K$ and $\Gamma$ are of similar size for \RuCl, no single
+term dominates $H$, and interaction-picture product
+formulas~\cite{bosse2025} are not expected to give a large gain here,
+although they may help for other parameter sets.
 
 \textbf{Shots.} Each shot gives $\pm1$, so after $n$ shots the variance of a
-correlation of spin-1/2 operators is at most $1/16n$. Carried through the
-windowed transform, this gives
-$\mathrm{Var}\,S\le 3N\sum_k (w_k\Delta t)^2/(32\pi^2 n)$. We choose $n$ so
-that two standard deviations stay below half of $\eps S_{\max}$. Here
-$S_{\max}$ is the peak of the inelastic spectrum ($\omega>2\delta E$). It
-leaves out the weight near zero energy that builds up at the zigzag
-ordering wavevector on clusters that fit this order, and it takes the
-smallest peak over the sizes we measured. For the \mainSet{} set,
+correlation of spin-1/2 operators is at most $1/16n$. Propagated through
+the windowed transform this gives
+$\mathrm{Var}\,S\le 3N\sum_k (w_k\Delta t)^2/(32\pi^2 n)$, and we choose $n$
+so that two standard deviations stay below half of $\eps S_{\max}$, where
+$S_{\max}$ is the smallest, over the measured sizes, of the peaks of the
+inelastic spectrum ($\omega>2\delta E$), excluding the quasi-elastic weight
+at the zigzag ordering wavevector. For the \mainSet{} set
 $S_{\max}=\SpeakWinter$\,meV$^{-1}$ and $n\approx\shotsWinter$. With one
 reference site per sublattice, three spin components, and real and
-imaginary parts, we need $12N$ circuits per time point, or
-$\circuitsWinterA$ in total at $N=\NstarWinterA$. All are independent and
-could run on many machines at once. We compare one quantum computer with
-one classical workstation.
+imaginary parts, $12N$ circuits are needed per time point, which gives
+about $\revExecutions$ circuit executions at $N^*$.
 
 \textbf{Error correction.} We pass the logical counts (qubits, rotations,
-and rotation depth from scheduling each rotation as early as possible) to
-Microsoft's resource estimator~\cite{beverland2022}. We use a surface
-code~\cite{fowler2012}, gate-based qubits with nanosecond gates, physical
-error rates $p=10^{-3}$ and $10^{-4}$, and a total error budget of 1\% per
-circuit. The estimator includes rotation synthesis~\cite{ross2016} and
-magic-state factories. One machine runs all circuits one after another.
+and the rotation depth from as-early-as-possible scheduling) to Microsoft's
+Azure Quantum resource estimator~\cite{beverland2022}. We chose it because
+it is open source, models the full surface-code stack including rotation
+synthesis~\cite{ross2016} and magic-state factories, and can be scripted for
+the parameter sweeps below. We assume a surface code~\cite{fowler2012},
+physical error rates of $10^{-3}$, $5\times10^{-4}$ and $10^{-4}$ (the best
+trapped-ion two-qubit gates already reach errors below
+$10^{-3}$~\cite{quantinuum2024fid}), nanosecond or microsecond gate times,
+and an error budget of 1\% per circuit. The estimator distils magic states
+with 15-to-1 factories. Magic-state cultivation~\cite{gidney2024} prepares
+them at a cost comparable to a logical CNOT and would mainly shrink the
+factory footprint, which dominates the qubit count of the fastest layout;
+our numbers are therefore conservative in this respect.
 
-\textbf{Ground-state preparation} is not included in these costs. Our exact
-results show that the overlap of the ground state with the best product
-state, optimized over all spin directions, falls roughly as
-$e^{-\prepKappaWinter N}$ over $N=\exactSizesWinter$, so preparing the
-ground state from a simple state could add a large cost; methods that need
-fewer attempts~\cite{lin2020} reduce it.
+\textbf{Ground-state preparation} is not included in the quantum cost,
+whereas the classical cost includes the ground-state calculation, so the
+two sides are not yet compared end to end. Our exact results show that the
+overlap of the ground state with the best product state falls roughly as
+$e^{-\prepKappaWinter N}$ over $N=\exactSizesWinter$, so preparation from a
+simple state could add substantially to the quantum cost, while
+near-optimal methods~\cite{lin2020} reduce the number of attempts.
 
-\section{Crossover and India roadmap}\label{sec:results}
+\section{Crossover and hardware roadmaps}\label{sec:results}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig3_crossover_winter2017.pdf}
 \caption{Time to compute $S(\mathbf q,\omega)$ at the experimental
-resolution and accuracy, against the number of spins. Classical: exact
-simulation, measured for $N\le18$ and extrapolated as $N^22^N$. Quantum:
-second-order Trotter circuits on a surface code at two physical error rates,
-without ground-state preparation.}
+resolution and accuracy on one machine, against the number of spins.
+Classical: exact simulation, measured for $N\le18$ and extrapolated as
+$N^22^N$. Quantum: second-order Trotter circuits on a surface code at two
+physical error rates, without ground-state preparation.}
 \label{fig:crossover}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{Fault-tolerant resources at the crossover for the three parameter
-sets (second-order Trotter, $\delta E=\dE$\,meV, $\eps=\epsPct\%$). $r$:
-Trotter steps for the longest time. $d$: code distance. The runtime leaves
-out ground-state preparation.}
+\caption{Fault-tolerant resources at the crossover (second-order Trotter,
+$\delta E=\dE$\,meV, $\eps=\epsPct\%$, fastest surface-code layout, one
+machine). Logical qubits include routing; $d$ is the code distance; the
+runtime leaves out ground-state preparation.}
 \label{tab:resources}
 \footnotesize
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{2.6pt}
 \input{table1.tex}
 \end{table}
 
-Fig.~\ref{fig:crossover} shows the result for the \mainSet{} set. The
-quantum cost grows only as a power of $N$, but it starts high. At $N^*$ one
-circuit runs for seconds, and about $10^5$ circuits each need about $10^4$
-shots. The curves cross at $N^*=\NstarRangeWinter$ for both error rates.
-There the quantum computer needs \tQuantumWinterB{} ($p=10^{-4}$) or
-\tQuantumWinterA{} ($p=10^{-3}$), against \tClassicalWinterB{} for the
-classical computer (Table~\ref{tab:resources}). So the crossover tells us
-about scaling, not about a useful calculation. A practical simulation at
-$N^*$ needs much more parallel hardware and better algorithms on both
-sides. Fourth-order formulas give the same $N^*$, because they need fewer
-steps but five times as many rotations per step.
+Fig.~\ref{fig:crossover} and Table~\ref{tab:resources} summarize the
+result. The quantum cost grows only polynomially with $N$ but has a large
+prefactor: at $N^*$ a single circuit runs for seconds, and about $10^5$
+distinct circuits each need about $10^4$ shots. For the \mainSet{} set the
+curves cross at $N^*=\NstarRangeWinter$ for all three error rates, where a
+single quantum computer would need \revWinterNsBRuntime{} at $p=10^{-4}$ and
+\revWinterNsMRuntime{} at $p=5\times10^{-4}$, against \tClassicalWinterB{}
+classically. The crossover is therefore a statement about scaling rather
+than about a useful calculation. Fourth-order formulas give the same $N^*$,
+since they need fewer steps but five times as many rotations per step.
+Microsecond gates, as in trapped-ion devices, lengthen
+every shot by a factor of about 1500 and move the crossover to
+$N^*=\revWinterUsMNstar$.
+
+\textbf{Parallel hardware.} All circuit executions are independent, so the
+quantum side parallelizes trivially, and exact simulation can be
+distributed over a cluster. If $10^3$ quantum computers are compared with a
+classical machine $10^3$ times faster than our workstation, the crossover
+stays at $N^*=\parEqualNstar$ and the times there become \parEqualQ{}
+(quantum) and \parEqualC{} (classical); with $10^4$ on each side they
+become \parEqualBigQ{} and \parEqualBigC. If the classical side is
+parallelized a hundred times more than the quantum side ($10^2$ quantum
+computers against a $10^4$-fold faster classical machine), the crossover
+moves to $N^*=\parClassicalAheadNstar$. Equal parallelism leaves $N^*$
+unchanged, so parallel hardware decides whether the calculation is
+practical, not where the crossover lies.
 
 \begin{table}[t]
 \centering
-\caption{How the crossover depends on our assumptions. Each row changes one
-assumption from the baseline (\mainSet{} set, $\delta E=\dE$\,meV,
-$\eps=\epsPct\%$, second-order Trotter, nanosecond gates with
-$p=10^{-4}$, one classical workstation). Runtime and physical qubits are
-for the quantum computer at $N^*$, without ground-state preparation.}
+\caption{Dependence of the crossover on the assumptions. Each row changes
+one assumption from the baseline (\mainSet{} set, $\delta E=\dE$\,meV,
+$\eps=\epsPct\%$, second-order Trotter, nanosecond gates with $p=10^{-4}$,
+one machine on each side). Runtime and physical qubits refer to the quantum
+computer at $N^*$, without ground-state preparation.}
 \label{tab:sensitivity}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \input{table2.tex}
 \end{table}
 
-\textbf{Sensitivity.} Table~\ref{tab:sensitivity} changes one assumption at
-a time. Over all \gridCount{} combinations (three parameter sets, three
-resolutions, four accuracies, four qubit types, and both Trotter orders
-where measured), $N^*$ stays between \gridMin{} and \gridMax{} against one
-workstation. \emph{Experiment:} a tighter accuracy or a finer resolution
-moves $N^*$ by only a few spins. But it changes the quantum run time at
-$N^*$ hugely, from years at $\delta E=2$\,meV to millennia at $\eps=1\%$,
-because the number of shots grows as $\eps^{-2}$ and the circuits get
-longer with $T$. \emph{Quantum hardware:} the physical error rate sets the
-number of qubits but barely moves $N^*$. Slow gates (microseconds), as in
-trapped ions, make each shot about 1500 times longer and give the largest
-$N^*$ values. \emph{Classical hardware:} each doubling of classical speed
-adds roughly one spin, so a large cluster $10^4$ times faster than our
-workstation raises $N^*$ by about 14. \emph{Model:} the Ran \emph{et al.}
-and Laurell and Okamoto sets (exact data for $N=\exactSizesRan$) have
-Trotter prefactors $A=\trotARan$ and \trotALaurell, twenty to thirty times
-that of the \mainSet{} set. Yet they cross over at nearly the same $N^*$,
-because the number of steps grows only as $A^{1/2}$, and the circuit and
-shot counts, which dominate, barely change.
+\textbf{Sensitivity.} Across all \gridCount{} combinations of parameter
+set, resolution, accuracy, qubit model and Trotter order that we computed,
+$N^*$ lies between \gridMin{} and \gridMax{}, and Table~\ref{tab:sensitivity}
+shows the effect of each assumption separately. A tighter accuracy or a
+finer resolution moves $N^*$ by only a few spins but changes the quantum
+runtime at $N^*$ by orders of magnitude, from years at $\delta E=2$\,meV to
+millennia at $\eps=1\%$, because the number of shots grows as $\eps^{-2}$
+and the circuits lengthen with $T$. The physical error rate mainly sets the
+number of qubits. Each factor of two in classical speed adds roughly one
+spin to $N^*$, so even a $10^4$-fold faster classical machine moves it only
+from 38 to 52. The Ran \emph{et al.} and Laurell and Okamoto sets have
+Trotter prefactors twenty to thirty times larger than the \mainSet{} set,
+yet cross over at nearly the same $N^*$, because the number of steps grows
+only as $A^{1/2}$ while the circuit and shot counts dominate. We conclude
+that the existence of a crossover at a few dozen spins is robust, whereas
+its precise location depends on extrapolated prefactors and on the
+classical method.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{../figures/fig4_india_winter2017.pdf}
-\caption{(a) Physical qubits needed at the crossover, for the fastest and
-for the smallest surface-code layout, at two physical error rates. The
-shaded band is the National Quantum Mission target of 50 to 1000 physical
-qubits~\cite{nqm2023}, and the dashed line is the 25-qubit QpiAI-Indus
-system~\cite{qpiai2025}. Bars show the \mainSet{} set and whiskers the range
-over the three parameter sets. (b) The assumed physical error rates against
-the reported two-qubit error of QpiAI-Indus.}
+\caption{Hardware at the crossover against announced roadmaps (targets, not
+delivered systems). (a) Physical qubits for the fastest and the smallest
+surface-code layout at two error rates; bars show the \mainSet{} set and
+whiskers the range over the three parameter sets. Dashed lines: the 25-qubit
+QpiAI-Indus system~\cite{qpiai2025}, the 1000-qubit target of India's
+National Quantum Mission (NQM)~\cite{nqm2023}, and the million-qubit plans of
+Google~\cite{google2024}, PsiQuantum~\cite{psiquantum2024} and
+IonQ~\cite{ionq2025}. (b) Logical qubits and non-Clifford gates for one shot
+at $N^*$ ($p=10^{-4}$), against IBM's Starling and Blue Jay~\cite{ibm2025}
+and Quantinuum's Apollo~\cite{quantinuum2024}.}
 \label{fig:india}
 \end{figure}
 
-\textbf{India roadmap.} The National Quantum Mission aims for machines with
-50 to 1000 physical qubits within eight years~\cite{nqm2023}. The
-superconducting QpiAI-Indus system has \indiaQpiaiQubits{} qubits with a
-reported two-qubit fidelity of 96\%~\cite{qpiai2025}. We work out the
-hardware needed at the crossover for all three parameter sets and two
-surface-code layouts (Fig.~\ref{fig:india}). The fastest layout, used in
-Table~\ref{tab:resources}, adds as many magic-state factories as speed up
-the run. The smallest layout uses one factory. Each shot then takes 60 to
-75 times longer, so the crossover comes later. \emph{Qubits.} At
-$p=10^{-4}$ the crossover needs \indiaFastQloB--\indiaFastQhiB{} thousand
-physical qubits in the fastest layout ($N^*=\indiaFastNloB$--\indiaFastNhiB)
-and \indiaMinQloB--\indiaMinQhiB{} thousand in the smallest one
-($N^*=\indiaMinNloB$--\indiaMinNhiB, but \indiaMinTloB--\indiaMinThiB{}
-years of run time). At $p=10^{-3}$ these numbers become
-\indiaFastQloA--\indiaFastQhiA{} and \indiaMinQloA--\indiaMinQhiA{}
-thousand. The smallest of these machines is
-\indiaMinGapNQMloB--\indiaMinGapNQMhiB{} times larger than the mission's
-1000-qubit target. \emph{Error rate.} A
-fidelity of 96\% means a 4\% error. This is \indiaQpiaiOverThreshold{} times
-above the surface-code threshold of about 1\%, so no number of such qubits
-can run this calculation. Reaching $p=10^{-3}$ or $10^{-4}$ needs an error
-\indiaErrGapA{} or \indiaErrGapB{} times lower. The error rate is therefore
-the main limit and comes first. Below threshold, each tenfold drop in $p$
-cuts the qubit count by a factor of five to thirteen in our estimates,
-which is worth more than adding qubits. For India's roadmap,
-this application asks first for two-qubit errors near $10^{-4}$. Only then
-does it ask for $10^4$ to $10^5$ qubits, well beyond the 2031 target.
+\textbf{Hardware roadmaps.} Fig.~\ref{fig:india} compares these
+requirements with announced roadmaps. A single shot of the crossover
+circuit uses about \revWinterNsBLogical{} logical qubits and
+$\sim10^7$ non-Clifford gates for the \mainSet{} and Ran \emph{et al.} sets
+and $\sim10^8$ for the Laurell and Okamoto set. This is within the
+specifications announced for IBM's Starling (200 logical qubits and $10^8$
+gates in 2029) and Blue Jay (2000 logical qubits and $10^9$ gates after
+2033)~\cite{ibm2025} and for Quantinuum's Apollo (hundreds of logical qubits
+for $10^6$ to $10^9$ gates in 2029)~\cite{quantinuum2024}. In physical
+qubits the requirement, \indiaMinQloB{} thousand to a few million depending
+on layout and error rate, is comparable to the million-qubit machines
+planned by Google~\cite{google2024}, PsiQuantum~\cite{psiquantum2024} and
+IonQ~\cite{ionq2025}. The bottleneck is therefore not the size of a single
+circuit but the roughly $\revExecutions$ executions, which call for many
+machines in parallel or for better measurement schemes. India's National
+Quantum Mission targets 50 to 1000 physical qubits by
+2031~\cite{nqm2023}, and the 25-qubit QpiAI-Indus system reports a
+two-qubit fidelity of 96\%~\cite{qpiai2025}, i.e.\ an error about
+\indiaQpiaiOverThreshold{} times above the $\sim$1\% surface-code
+threshold. For this application, the Indian roadmap would first need
+two-qubit errors well below threshold and then qubit counts at least
+\indiaMinGapNQMloB{} times larger than its 2031 target.
 
 \section{Limitations and outlook}
 
-\emph{Classical baseline.} Exact simulation is not the strongest possible
-classical method, so our $N^*$ is a lower limit on where an advantage could
-start. Translation symmetry would save another factor of about $N/2$, and
-continued-fraction Lanczos~\cite{gagliano1987} avoids time stepping
-altogether for a fixed blurring. Our MPS test covers only two short
-cylinders. We did not run PEPS, time-dependent variational Monte Carlo or
-neural quantum states. Each could raise $N^*$, although long-time dynamics in two
-dimensions is where they struggle most. \emph{Extrapolation.} We
-extrapolate the classical costs and Trotter errors from $N\le18$ for the
-\mainSet{} set and $N\le16$ for the others. Our claim that the Trotter error
-does not grow with $N$ rests on few sizes with strong finite-size effects,
-and so does the reference peak $S_{\max}$, which varies threefold between
-sizes. \emph{Measurement.} Measuring $S(\mathbf q,t)$ directly instead of
-correlations between site pairs, or sharing shots between circuits, could
-cut the number of circuits by up to a factor of $N$. \emph{Physics.} We
-assume zero temperature, ignore the neutron polarization factor, and use
-parameter sets that are themselves uncertain. \emph{Ground-state
-preparation} is left out and could add a large cost. \emph{Hardware.} We
-have not yet run the circuits on a quantum device. Even so,
-tying the accuracy to an experiment turns ``quantum advantage for
-materials'' into a concrete number that others can check, and our code
-lets each assumption be changed.
+Our crossover is measured against exact state-vector simulation, which is
+not the strongest classical method. Translation symmetry would save a
+further factor of about $N/2$, continued-fraction Lanczos~\cite{gagliano1987}
+avoids time stepping for a fixed broadening, and we did not run projected
+entangled-pair states (PEPS), time-dependent variational Monte Carlo or
+neural quantum states; any of these could move $N^*$ to larger sizes,
+although long-time dynamics in two dimensions is particularly hard for
+them. The classical costs, Trotter errors and the reference peak $S_{\max}$
+are extrapolated from $N\le18$, and the absence of a size dependence in the
+Trotter error rests on three cluster sizes with strong finite-size effects.
+Ground-state preparation is not included, so the comparison is not yet end
+to end. The connection to experiment is approximate: the Gaussian
+resolution is an idealization, $\eps$ is a working choice, the parameter
+sets are themselves uncertain, and we neglect temperature and the neutron
+polarization factor. On the quantum side, measuring $S(\mathbf q,t)$
+directly or sharing shots between circuits could reduce the number of
+circuits by up to a factor of $N$, and magic-state cultivation and
+interaction-picture product formulas could lower the cost further. Within
+these limits, the study shows how an experimental observable turns the
+question of quantum advantage for materials into a concrete, checkable
+estimate, and our code allows each assumption to be replaced.
 
-\textbf{Code and data} will be released publicly upon acceptance.
+\textbf{Code and data} will be made publicly available.
 
 \section*{Acknowledgment}
 The authors designed the study, chose the methods and parameter sets,
 checked every result and take full responsibility for the paper. In line
-with IEEE policy, we disclose that an AI assistant (Claude, Anthropic)
-helped write the simulation code, prepare the figures, and draft and edit
-the text.
+with IEEE policy, we disclose that the AI assistant Claude Opus~5.5
+(Anthropic) helped write the simulation code, prepare the figures, and
+draft and edit the text.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

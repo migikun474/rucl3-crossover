@@ -18,6 +18,10 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+# TrueType (Type 42) fonts in PDFs: IEEE PDF eXpress rejects Type 3 fonts
+matplotlib.rcParams["pdf.fonttype"] = 42
+matplotlib.rcParams["ps.fonttype"] = 42
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +37,7 @@ C1, C2, C3, C4 = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 INK, INK2, GRID, SURF = "#0b0b0b", "#52514e", "#e4e3df", "#f4f3f0"
 BOND = {"x": C1, "y": C2, "z": C3}
 
-plt.rcParams.update({"font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": INK,
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": INK,
                      "xtick.color": INK2, "ytick.color": INK2, "legend.frameon": False})
 
 
@@ -53,8 +57,8 @@ def fig1(N=24):
     steps = [
         ("Neutron resolution $\\delta E$", "window $w(t)$, time $T$, accuracy $\\varepsilon$"),
         ("Classical cost", "exact Lanczos/Krylov, measured $t(N)$"),
-        ("Quantum cost", "Trotter error vs exact $\\to r$; QEC estimate"),
-        ("Crossover $N^*$", "+ India hardware gap"),
+        ("Quantum cost", "Trotter error, error-correction estimate"),
+        ("Crossover $N^*$", "+ hardware roadmaps"),
     ]
     y = 0.9
     for k, (head, sub) in enumerate(steps):
@@ -93,9 +97,9 @@ def fig1(N=24):
     corners = np.array([o, o + L[0], o + L[0] + L[1], o + L[1], o])
     ax2.plot(corners[:, 0], corners[:, 1], color=INK2, lw=0.6, ls=(0, (2, 2)), zorder=0)
     for k, lab in enumerate("xyz"):
-        ax2.text(0.02 + 0.3 * k, -0.02, f"{lab} bond", color=INK, fontsize=6.5,
+        ax2.text(0.02 + 0.34 * k, -0.02, f"{lab} bond", color=INK, fontsize=6,
                  transform=ax2.transAxes)
-        ax2.plot([0.02 + 0.3 * k - 0.0, 0.02 + 0.3 * k + 0.22], [-0.05, -0.05], color=BOND[lab],
+        ax2.plot([0.02 + 0.34 * k, 0.02 + 0.34 * k + 0.24], [-0.05, -0.05], color=BOND[lab],
                  lw=1.6, transform=ax2.transAxes, clip_on=False)
     ax2.set_title(f"{N}-site cluster", fontsize=7.5, color=INK)
     for ext in ("pdf", "png"):
@@ -146,11 +150,22 @@ def fig2(params, N):
 
 
 # ----------------------------------------------------------------------
+# Announced hardware targets (company or government roadmaps, not delivered
+# systems).  Physical qubits: Google milestone 6, PsiQuantum utility scale,
+# IonQ 2030; logical qubits and gates: IBM Starling (2029), Blue Jay (2033+),
+# Quantinuum Apollo (2029, "hundreds" of logical qubits, 1e6-1e9 gates).
+ROADMAP_PHYS = [("QpiAI-Indus", 25), ("NQM 2031", 1000),
+                ("Google, PsiQ.", 1e6), ("IonQ 2030", 2e6)]
+ROADMAP_LOGICAL = [("IBM Starling (2029)", 200, 1e8), ("IBM Blue Jay (2033+)", 2000, 1e9)]
+APOLLO = (100, 1000, 1e6, 1e9)  # logical-qubit range, gate range
+
+
 def fig4(params, order=2):
     rows = json.loads((ROOT / "data" / "india.json").read_text())
-    fig, (a, b) = plt.subplots(1, 2, figsize=(3.4, 2.3), gridspec_kw={"width_ratios": [1.6, 1]})
+    rev = json.loads((ROOT / "data" / "revision.json").read_text())
+    fig, (a, b) = plt.subplots(1, 2, figsize=(3.4, 2.4), gridspec_kw={"width_ratios": [1.25, 1]})
     # (a) physical qubits at N* for both surface-code layouts; bar = main set,
-    # whisker = spread over the three parameter sets
+    # whisker = spread over the three parameter sets; roadmap targets as lines
     bars = [(1e-3, "fast", C2, 1.0), (1e-3, "min", C2, 0.5),
             (1e-4, "fast", C3, 1.0), (1e-4, "min", C3, 0.5)]
     labels = []
@@ -162,48 +177,47 @@ def fig4(params, order=2):
         a.plot([min(qs), max(qs)], [y, y], color=INK, lw=0.8, zorder=3)
         for x in (min(qs), max(qs)):
             a.plot([x, x], [y - 0.12, y + 0.12], color=INK, lw=0.8, zorder=3)
-        v = main["qubits"]
-        a.text(max(qs) * 1.35, y, f"{v / 1e6:.2g} M" if v >= 1e6 else f"{v / 1e3:.0f} k",
-               va="center", fontsize=6, color=INK)
-        ns = sorted({r["N_star"] for r in rs})
-        nlab = f"{ns[0]}" + (f"–{ns[-1]}" if len(ns) > 1 else "")
-        labels.append(f"$p=10^{{{int(np.log10(perr))}}}$, "
-                      f"{'time-opt.' if layout == 'fast' else 'qubit-min.'}\n"
-                      f"$N^*$={nlab}")
+        labels.append(f"$p=10^{{{int(np.log10(perr))}}}$\n{'fastest' if layout == 'fast' else 'smallest'}")
     nb = len(bars)
-    a.axvspan(*NQM_QUBITS, color=C1, alpha=0.18, lw=0, zorder=1)
-    a.text(NQM_QUBITS[1] * 1.3, nb - 0.45, "NQM\ntarget", ha="left", va="bottom",
-           fontsize=6, color=INK)
-    a.axvline(25, color=INK2, lw=0.8, ls=(0, (2, 2)), zorder=1)
-    a.text(20, nb - 0.62, "QpiAI 25 q", rotation=90, ha="right", va="bottom", fontsize=5.5,
-           color=INK2)
+    for k, (name, x) in enumerate(ROADMAP_PHYS):
+        a.axvline(x, color=INK2, lw=0.7, ls=(0, (2, 2)), zorder=1)
+        a.text(x * (0.8 if k == 2 else 1.25), nb - 0.3, name, rotation=90,
+               ha="right" if k == 2 else "left", va="bottom", fontsize=4.8, color=INK2)
     a.set_xscale("log")
-    a.set_xlim(3, 3e8)
+    a.set_xlim(5, 1e8)
     a.set_xticks([1e1, 1e3, 1e5, 1e7])
-    a.set_ylim(-0.6, nb + 0.4)
+    a.set_ylim(-0.6, nb + 2.4)
     a.set_yticks(range(nb), labels, fontsize=5.5)
-    a.set_xlabel("physical qubits")
+    a.set_xlabel("physical qubits at $N^*$")
     a.spines[["top", "right"]].set_visible(False)
-    a.set_title("(a) qubits at $N^*$", fontsize=7, loc="left", color=INK)
-    # (b) two-qubit error: claimed vs assumed
-    qp = 1 - QPIAI_TWO_QUBIT_FIDELITY
-    b.axhline(1e-2, color=GRID, lw=1.0, zorder=0)
-    b.text(1.55, 0.8e-2, "threshold ~1%", fontsize=5.5, color=INK2, va="top", ha="right")
-    b.scatter([0], [qp], s=28, c=[INK2], zorder=3)
-    b.scatter([1, 1], [1e-3, 1e-4], s=28, c=[C2, C3], zorder=3)
-    b.text(1.12, 1e-3, "$10^{-3}$", fontsize=6, va="center", color=INK)
-    b.text(1.12, 1e-4, "$10^{-4}$", fontsize=6, va="center", color=INK)
-    b.annotate("", xy=(0.92, 1.1e-3), xytext=(0.08, qp * 0.9),
-               arrowprops=dict(arrowstyle="-|>", color=INK2, lw=0.7))
-    b.text(0.42, np.sqrt(qp * 1e-3) * 0.7, f"{qp / 1e-3:.0f}$\\times$", fontsize=6.5, color=INK,
-           ha="right", va="top")
+    a.set_title("(a)", fontsize=7, loc="left", color=INK)
+    # (b) one shot of the crossover circuit: logical qubits and gates
+    b.add_patch(plt.Rectangle((APOLLO[0], APOLLO[2]), APOLLO[1] - APOLLO[0], APOLLO[3] - APOLLO[2],
+                              color=C1, alpha=0.15, lw=0, zorder=0))
+    b.text(APOLLO[0] * 1.15, APOLLO[2] * 1.3, "Quantinuum\nApollo (2029)", fontsize=5,
+           color=INK, va="bottom")
+    for name, lq, g in ROADMAP_LOGICAL:
+        b.plot(lq, g, "s", ms=4.5, color=C1, zorder=3)
+        b.text(lq * 1.3 if "Starling" in name else lq, g * (1 if "Starling" in name else 1.8),
+               name.replace("IBM ", "IBM\n"), fontsize=5, color=INK,
+               ha="left" if "Starling" in name else "center",
+               va="center" if "Starling" in name else "bottom")
+    for set_name, col in [("Winter", C2), ("Ran", C3), ("Laurell", C4)]:
+        pts = [r for r in rev if r["set"] == set_name and "10^{-4}" in r["hw"] and "mu" not in r["hw"]]
+        for r in pts:
+            b.plot(r["logical"], r["tstates"], "o", ms=4.5, color=col, mec="white", mew=0.8, zorder=4)
+            dy = {"Winter": 0.75, "Ran": 1.3}.get(set_name, 1.0)  # keep close labels apart
+            b.text(r["logical"] * 0.8, r["tstates"] * dy, set_name, fontsize=5, color=INK,
+                   va="center", ha="right")
+    b.set_xscale("log")
     b.set_yscale("log")
-    b.set_ylim(3e-5, 2e-1)
-    b.set_xlim(-0.6, 1.7)
-    b.set_xticks([0, 1], ["QpiAI\n(claimed)", "assumed\nat $N^*$"], fontsize=5.5)
-    b.set_ylabel("two-qubit error")
+    b.set_xlim(10, 1e4)
+    b.set_xticks([1e1, 1e2, 1e3, 1e4])
+    b.set_ylim(1e5, 1e10)
+    b.set_xlabel("logical qubits")
+    b.set_ylabel("gates per shot")
     b.spines[["top", "right"]].set_visible(False)
-    b.set_title("(b) error rate", fontsize=7, loc="left", color=INK)
+    b.set_title("(b)", fontsize=7, loc="left", color=INK)
     save(fig, f"fig4_india_{params}")
 
 

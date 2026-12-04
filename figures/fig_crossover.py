@@ -17,6 +17,10 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+# TrueType (Type 42) fonts in PDFs: IEEE PDF eXpress rejects Type 3 fonts
+matplotlib.rcParams["pdf.fonttype"] = 42
+matplotlib.rcParams["ps.fonttype"] = 42
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # categorical slots 1-3 of the reference palette (light mode, print)
@@ -35,7 +39,7 @@ def main(argv=None):
     d = json.loads((ROOT / "data" / f"crossover_{a.params}.json").read_text())
     curves = [c for c in d["curves"] if c["order"] == a.order]
 
-    plt.rcParams.update({"font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": INK,
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8, "axes.edgecolor": INK2, "axes.labelcolor": INK,
                          "xtick.color": INK2, "ytick.color": INK2})
     fig, ax = plt.subplots(figsize=(3.4, 2.5), dpi=300)
     c0 = curves[0]
@@ -63,7 +67,9 @@ def main(argv=None):
     xmax = c0["N"][-1]
     for v, lab in [(3600, "1 h"), (86400 * 30, "1 month"), (YEAR * 1e3, "1000 yr")]:
         ax.axhline(v, color=GRID, lw=0.8, zorder=0)
-        ax.text(xmax, v * 1.6, lab, color=INK2, fontsize=6, ha="right", va="bottom")
+        above = lab != "1000 yr"  # the quantum curves run just above the 1000 yr line
+        ax.text(xmax, v * (1.6 if above else 0.6), lab, color=INK2, fontsize=6, ha="right",
+                va="bottom" if above else "top")
     ax.set_ylim(10, 1e32 if (a.with_mps or a.with_prep) else 1e20)
     ax.set_yticks([1e2, 1e8, 1e14, 1e20, 1e26, 1e32] if (a.with_mps or a.with_prep)
                   else [1e2, 1e5, 1e8, 1e11, 1e14, 1e17, 1e20])
